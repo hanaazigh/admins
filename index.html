@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم — تسجيلات الدروس الخصوصية</title>
+
+<script type="module">
+  const firebaseConfig = {
+  apiKey: "AIzaSyA11M2HonRHdKRQcsYqrk7y5ykPCiM6OY4",
+  authDomain: "sign-in-f6565.firebaseapp.com",
+  databaseURL: "https://sign-in-f6565-default-rtdb.firebaseio.com",
+  projectId: "sign-in-f6565",
+  storageBucket: "sign-in-f6565.firebasestorage.app",
+  messagingSenderId: "999037651404",
+  appId: "1:999037651404:web:813d97c151dbec5944b569"
+};
+  window.__FIREBASE_CONFIG__ = firebaseConfig;
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="loadingScreen">
+  <div class="chalk-spinner"></div>
+  <div class="loading-text">جاري التحميل…</div>
+</div>
+
+<!-- LOGIN -->
+<div id="loginScreen" style="display:none;">
+  <div class="login-card">
+    <div class="login-mark">📚</div>
+    <h1>لوحة تحكم الإدارة</h1>
+    <p class="sub">سجل الدخول لعرض وإدارة تسجيلات الدروس الخصوصية</p>
+    <div id="loginError"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="loginEmail" required autocomplete="username" placeholder="admin@example.com">
+      </div>
+      <div class="field">
+        <label>كلمة السر</label>
+        <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <button type="submit" class="btn btn-primary" id="loginBtn">تسجيل الدخول</button>
+    </form>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appScreen">
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">📚</div>
+      <div>
+        <h1>تسجيلات الدروس الخصوصية</h1>
+        <div class="sub">Admin · لوحة التحكم</div>
+      </div>
+    </div>
+    <div class="userchip">
+      <span class="email" id="userEmail"></span>
+      <button class="btn-change-password" id="changePasswordBtn">🔑 تغيير كلمة السر</button>
+      <button class="btn btn-ghost" id="logoutBtn" style="padding:8px 16px; font-size:12px;">🚪 خروج</button>
+    </div>
+  </div>
+
+  <main>
+    <div class="stats">
+      <div class="stat-card">
+        <span class="icon">📋</span>
+        <div class="num" id="statTotal">0</div>
+        <div class="lbl">إجمالي التسجيلات</div>
+      </div>
+      <div class="stat-card">
+        <span class="icon">📅</span>
+        <div class="num" id="statToday">0</div>
+        <div class="lbl">تسجيلات اليوم</div>
+      </div>
+      <div class="stat-card">
+        <span class="icon">✅</span>
+        <div class="num" id="statConfirmed">0</div>
+        <div class="lbl">مؤكدة</div>
+      </div>
+      <div class="stat-card">
+        <span class="icon">⏳</span>
+        <div class="num" id="statPending">0</div>
+        <div class="lbl">في انتظار التأكيد</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabAll" data-tab="all">الكل <span class="n" id="tabAllCount">(0)</span></button>
+      <button class="tab-btn" id="tabPending" data-tab="pending">⏳ في الانتظار <span class="n" id="tabPendingCount">(0)</span></button>
+      <button class="tab-btn" id="tabConfirmed" data-tab="confirmed">✅ مؤكدة <span class="n" id="tabConfirmedCount">(0)</span></button>
+      <button class="tab-btn" id="tabCancelled" data-tab="cancelled">❌ ملغاة <span class="n" id="tabCancelledCount">(0)</span></button>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم، الهاتف، ولي الأمر…">
+      <select id="filterNiveau"><option value="">كل المستويات</option></select>
+      <select id="filterType">
+        <option value="">كل الأنواع</option>
+        <option value="presentiel">حضوري</option>
+        <option value="distanciel">عن بعد</option>
+      </select>
+      <span class="count-pill" id="resultCount"></span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>التلميذ</th>
+            <th>المستوى</th>
+            <th>ولي الأمر</th>
+            <th>الهاتف</th>
+            <th>النوع</th>
+            <th>التاريخ</th>
+            <th>الموافقة</th>
+            <th>الحالة</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <div class="glyph">📋</div>
+        <h3 id="emptyTitle">لا توجد تسجيلات</h3>
+        <div style="font-size:13px;">التسجيلات الجديدة ستظهر هنا تلقائيًا</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- VIEW/EDIT MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">تفاصيل التسجيل</h2>
+      <button class="modal-close" id="modalCloseBtn">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="deleteTriggerBtn">🗑 حذف</button>
+      <div class="right">
+        <button class="btn btn-ghost" id="editToggleBtn">✏️ تعديل</button>
+        <button class="btn btn-primary" id="saveBtn" style="display:none;">💾 حفظ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PASSWORD CHANGE MODAL -->
+<div class="modal-overlay" id="passwordModalOverlay">
+  <div class="modal password-modal">
+    <div class="modal-header">
+      <h2>🔑 تغيير كلمة السر</h2>
+      <button class="modal-close" id="passwordModalCloseBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="passwordChangeForm">
+        <div class="field-group">
+          <label>كلمة السر الحالية</label>
+          <input type="password" id="currentPassword" required placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <div class="field-group">
+          <label>كلمة السر الجديدة</label>
+          <input type="password" id="newPassword" required placeholder="••••••••" autocomplete="new-password">
+          <div class="password-hint">يجب أن تتكون من 6 أحرف على الأقل</div>
+        </div>
+        <div class="field-group">
+          <label>تأكيد كلمة السر الجديدة</label>
+          <input type="password" id="confirmNewPassword" required placeholder="••••••••" autocomplete="new-password">
+        </div>
+        <div class="error-text" id="passwordError"></div>
+        <button type="submit" class="btn btn-primary" id="changePasswordSubmitBtn">تغيير كلمة السر</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay" id="confirmOverlay">
+  <div class="modal" style="max-width:400px;">
+    <div class="confirm-box">
+      <div class="glyph">⚠️</div>
+      <h3>حذف هذا التسجيل؟</h3>
+      <p>هذا الإجراء لا يمكن التراجع عنه. هل أنت متأكد؟</p>
+      <div class="row">
+        <button class="btn btn-ghost" id="cancelDeleteBtn">إلغاء</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn">🗑 حذف نهائيًا</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module" src="scripts.js"></script>
+</body>
+</html>
